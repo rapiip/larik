@@ -1,0 +1,30 @@
+services:
+  larik:
+    image: larik:${LARIK_TAG:-current}
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 1536m
+    tmpfs: ["/tmp:size=128m,noexec,nosuid,nodev"]
+    environment:
+      LARIK_HOST: ${LARIK_HOST:?Hostname Tailscale diperlukan}
+      LARIK_OWNER: ${LARIK_OWNER:?Login Tailscale diperlukan}
+    volumes:
+      - type: bind
+        source: ${LARIK_DATA:-/var/lib/larik}
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-m", "backend.health"]
+      interval: 20s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"

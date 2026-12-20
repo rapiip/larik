@@ -1,0 +1,27 @@
+name: Uji Larik
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: larik-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check deployment archive
+        run: |
+          python3 deploy/package.py "$RUNNER_TEMP/larik.tar.gz"
+          docker build --target checks - < "$RUNNER_TEMP/larik.tar.gz"
+      - run: docker build --target ui -t larik-ui .
+      - run: docker run --rm -v "$PWD/eslint.config.js:/app/eslint.config.js:ro" larik-ui npm run lint
+      - run: python3 deploy/smoke.py
