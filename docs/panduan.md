@@ -62,6 +62,21 @@ Pada pratinjau, saldo parsial dihitung dari nilai yang tersedia untuk rekonsilia
 
 Data aktif berada di `%LOCALAPPDATA%\Larik\data.vault`. Jalankan **Pengaturan → Buat cadangan**. Nama acak berakhiran `.vault` muncul setelah verifikasi. Salin cadangan tersebut ke media pribadi terpisah. Cadangan lokal berada di folder yang sama sehingga kerusakan satu disk dapat menghilangkan keduanya.
 
+### Pemulihan dari Google Drive
+
+1. Pada komputer baru, pasang Larik dan buat profil kosong dengan frasa sandi baru. Masuk ke akun Google yang menyimpan cadangan.
+2. Buka **Drive Saya → Larik-Drive → Profil-…** dan pilih `terbaru.vault` dari profil lama. Jika perlu, unduh berkas itu ke komputer pribadi. Bila memilih sinkronisasi folder lokal secara manual, cari foldernya di **Komputer**.
+3. Di Larik, buka **Pengaturan → Pulihkan cadangan → Buka berkas lain**. Pilih berkas tadi dan masukkan frasa sandi saat cadangan dibuat. Klik **Periksa cadangan**. Jika pratinjau tidak sesuai, hentikan dan coba arsip bulanan atau versi lain.
+4. Pada profil kosong, pilih **Pulihkan sekarang** dan konfirmasi. Kunci, lalu buka kembali dengan sandi profil baru. Periksa saldo, catatan, draf dan riwayat. Aktifkan kembali salinan ganda. Larik membuat folder profil berbeda agar salinan lama tetap ada.
+
+### Cara kerja salinan ganda
+
+Pada Windows, buka **Pengaturan → Salinan untuk Google Drive**. Masukkan lokasi Drive Saya yang terhubung ke akun pribadi, misalnya `G:\My Drive`. Jika kolom dikosongkan, hubungkan sendiri `%USERPROFILE%\Larik-Drive` ke sinkronisasi Google Drive untuk desktop. Pilih satu cara saja. Jangan sinkronkan seluruh folder profil aplikasi.
+
+Setiap perubahan yang ditulis ke database, termasuk draf, disalin ke `%LOCALAPPDATA%\Larik\riwayat-lokal` dan folder tujuan. Larik mempertahankan sepuluh versi terbaru dan arsip per bulan kalender WIB. Hingga sepuluh cadangan sebelum pembaruan juga disalin dari profil lokal. Status di Larik menunjukkan hasil pemeriksaan berkas pada komputer. Pastikan Google Drive melaporkan unggahan selesai sebelum mengganti perangkat. Jika Drive tidak tersedia, Larik mencoba lagi setiap 30 detik selama layanan berjalan dan saat dibuka kembali.
+
+Simpan frasa sandi lama dengan aman. Pemulihan lewat akun Windows lama tidak berpindah ke komputer baru. Cadangan mencakup data di database dan tidak mencakup workbook Excel sumber, kunci Windows atau sambungan Google Drive.
+
 **Cadangan pembaruan.** Tutup Larik sebelum memperbarui aplikasi. Di Windows, setup memeriksa salinan sebelum memasang dependensi dan Vite memeriksanya sebelum mengganti hasil build. Saat layanan dimulai, Larik membandingkan sidik berkas backend, skema, dependensi yang tersedia dan hasil build. Jika berubah, Larik memeriksa cadangan sebelum membuka database. Pengambilan kode Git sendiri tidak menjalankan aplikasi. Pada profil baru tanpa data, belum ada berkas yang perlu disalin.
 
 Larik menyalin seluruh data yang sudah ditulis ke `data.vault`, termasuk draf dan riwayat, tanpa meminta sandi. Sebelum melanjutkan, Larik membandingkan isi berkas terenkripsi byte demi byte. Pemeriksaan ini tidak menguji sandi atau isi database. Jika gagal, periksa izin folder, ruang kosong dan keberadaan berkas aktif sebelum mencoba lagi. Jangan menghapus berkas aktif.

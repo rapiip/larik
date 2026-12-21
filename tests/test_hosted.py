@@ -43,7 +43,7 @@ def test_hosted(tmp_path, monkeypatch):
         assert r.status_code == 200
         for flag in ["Secure", "HttpOnly", "SameSite=strict"]:
             assert flag in r.headers["set-cookie"]
-        for action in ("enableRecovery", "resetPassword", "folder"):
+        for action in ("enableRecovery", "resetPassword", "folder", "drive"):
             assert client.post("/api/" + action, json={}).status_code == 400
         rev = client.post(
             "/api/save", json=dict(m="2020-01", note="synthetic", rev=r.json()["rev"])

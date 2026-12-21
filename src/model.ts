@@ -70,6 +70,14 @@ export type State = {
   backups: string[];
   createdBackup?: string;
   stamps: Record<string, string>;
+  drive?: {
+    folder?: string;
+    direct?: boolean;
+    pending?: boolean;
+    checked?: string;
+    profile?: string;
+    local?: string;
+  } | null;
   notice?: string;
   recovery: boolean;
 };

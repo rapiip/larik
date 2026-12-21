@@ -327,6 +327,10 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
   await click("Buat cadangan");
   await expect(p.getByText(/Cadangan terverifikasi/)).toBeVisible();
+  await click("Aktifkan salinan ganda");
+  await expect(p.getByText(/Salinan di laptop diperiksa/)).toBeVisible();
+  await click("Periksa salinan");
+  await expect(p.getByText(/simulated-drive/)).toBeVisible();
   await shot("settings");
   await p.getByLabel("Target kekayaan").fill("100.000.000");
   await p.getByLabel("Kepadatan tabel").selectOption("yes");

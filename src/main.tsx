@@ -124,7 +124,19 @@ function Workspace({ initial }: { initial: State }) {
           activity = false;
           await api("touch");
         }
-        const r = await api<{ left: number }>("ping");
+        const r = await api<{
+          left: number;
+          drive: State["drive"];
+          rev: string;
+        }>("ping");
+        if (
+          ref.current.drive?.pending &&
+          r.drive?.checked &&
+          ref.current.rev === r.rev
+        ) {
+          ref.current = { ...ref.current, drive: r.drive };
+          set(ref.current);
+        }
         warn(
           r.left <= 60
             ? "Akan terkunci dalam " +
@@ -221,6 +233,12 @@ function Workspace({ initial }: { initial: State }) {
         data-page={page}
         className={data.settings.compact === "yes" ? "compact" : ""}
       >
+        {state.drive?.pending && !hidden && (
+          <p role="alert">
+            Salinan ganda tertunda. Larik akan mencoba lagi. Periksa ruang
+            penyimpanan dan izin folder.
+          </p>
+        )}
         {state.notice && !hidden && <p role="alert">{state.notice}</p>}
         <Suspense fallback={<p>Memuat…</p>}>
           {warning && (

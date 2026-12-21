@@ -42,6 +42,18 @@ Punya catatan Excel? Pilih **Ringkasan → Pilih Excel** untuk membaca pratinjau
 - **Ekspor Excel dan CSV tidak dienkripsi.** Jauhkan data asli, kunci, cadangan, dan tangkapan layar pribadi dari direktori proyek.
 - Untuk pos USD, layanan kurs menerima tanggal dan pasangan mata uang. Kurs juga dapat diisi manual. Baca [batas perlindungan](SECURITY.md) sebelum memakai data pribadi.
 
+## Cadangan ganda dengan Google Drive
+
+Fitur ini tersedia di mode Windows lokal. Larik tetap menyimpan database utama di profil Windows. Hanya berkas cadangan terenkripsi yang masuk ke folder `Larik-Drive`.
+
+1. Masuk ke [Google Drive untuk desktop](https://support.google.com/drive/answer/10838124?hl=id) dengan akun pribadi.
+2. Buka **Pengaturan → Salinan untuk Google Drive**. Tempel lokasi **Drive Saya** dari File Explorer, lalu pilih **Aktifkan salinan ganda**. Jika kolom dikosongkan, tambahkan sendiri folder `%USERPROFILE%\Larik-Drive` ke sinkronisasi Google Drive.
+3. Pilih **Periksa salinan** untuk memeriksa berkas di komputer. Pastikan Google Drive untuk desktop juga melaporkan bahwa unggahan selesai.
+
+Setiap perubahan yang tersimpan, termasuk draf, disalin ke `%LOCALAPPDATA%\Larik\riwayat-lokal` dan folder tujuan. Larik menyimpan 10 versi terbaru, arsip bulanan, serta hingga 10 cadangan sebelum pembaruan. Jika folder tujuan tidak tersedia, Larik mencoba lagi setiap 30 detik selama layanan berjalan dan saat dibuka kembali.
+
+**Simpan frasa sandi secara terpisah dari laptop.** Untuk pindah komputer atau setelah instal ulang Windows, [pulihkan `terbaru.vault` dari profil lama](docs/panduan.md#pemulihan-dari-google-drive) sebelum mengaktifkan kembali salinan ganda. Gunakan frasa sandi yang berlaku saat cadangan dibuat.
+
 ## Memperbarui Larik di Windows
 
 Tunggu hingga isian tersimpan, lalu tutup Larik dan hentikan layanannya. Jika Anda memasang Larik melalui Git, jalankan perintah berikut dari folder proyek.

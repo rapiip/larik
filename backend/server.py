@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from . import domain as d
-from . import extras, imports, update_backup, vault
+from . import drive_backup, extras, imports, update_backup, vault
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,6 +33,8 @@ class Store:
         self.file = path / "data.vault"
         self.mutex = threading.RLock()
         self.notice = ""
+        self.drive = None
+        self.retry_at = 0
         self.delay = 0
         self.failures = 0
         self.lock()
@@ -50,6 +52,20 @@ class Store:
         with self.mutex:
             if time.monotonic() >= self.expiry and self.c:
                 self.lock()
+
+    def mirror(self):
+        if not self.hosted:
+            self.drive = drive_backup.refresh(self.path)
+            self.retry_at = time.monotonic() + 30
+
+    def retry_drive(self):
+        if (
+            self.drive
+            and self.drive.get("pending")
+            and time.monotonic() >= self.retry_at
+        ):
+            with self.mutex:
+                self.mirror()
 
     def backup(self):
         backup = self.path / (d.uid() + ".vault")
@@ -99,13 +115,14 @@ class Store:
             backups=sorted(stamps, key=stamps.get, reverse=True),
             stamps=stamps,
             recovery=(self.path / "windows.key").is_file(),
+            drive=self.drive,
             notice=self.notice,
             path=str(dest) if dest else "Folder tidak tersedia",
             linked=self.source is not None or self.chosen is not None,
         )
 
     def run(self, a, b, cookie):
-        if self.hosted and a in {"resetPassword", "enableRecovery", "folder"}:
+        if self.hosted and a in {"resetPassword", "enableRecovery", "folder", "drive"}:
             raise d.Problem("Fitur ini hanya tersedia di Windows lokal.")
         if a == "rate":
             with self.mutex:
@@ -208,12 +225,17 @@ class Store:
                 self.lock()
                 return {}
             if a == "ping":
-                return {"left": max(0, int(self.expiry - time.monotonic()))}
+                return {
+                    "left": max(0, int(self.expiry - time.monotonic())),
+                    "drive": self.drive,
+                    "rev": self.rev,
+                }
             self.expiry = (
                 time.monotonic()
                 + 60 * self.c.execute("select timeout from config").fetchone()[0]
             )
             if a == "unlock":
+                self.mirror()
                 res = JSONResponse(self.reply())
                 res.set_cookie(
                     "larik",
@@ -251,6 +273,19 @@ class Store:
                 else:
                     recovery.unlink(missing_ok=True)
                 return self.reply()
+            if a == "drive":
+                d.require(isinstance(b.get("enable"), bool))
+                try:
+                    drive_backup.configure(
+                        self.path, b["enable"], b.get("parent", "").strip()
+                    )
+                except (OSError, update_backup.UpdateError):
+                    raise d.Problem(
+                        "Pilih folder Google Drive yang tersedia dan dapat ditulis."
+                    )
+                self.mirror()
+                self.rev = d.uid()
+                return self.reply()
             if a == "folder":
                 cfg = self.path / "backup-folder.txt"
                 if b["path"]:
@@ -282,6 +317,7 @@ class Store:
                 return Response(raw, media_type="application/octet-stream")
             if a == "backup":
                 name = self.backup()
+                self.mirror()
                 return dict(self.reply(), createdBackup=name)
             if a == "link":
                 self.chosen = imports.inspect(
@@ -403,6 +439,7 @@ class Store:
                 "deleteMonth",
             ):
                 self.archive()
+            self.mirror()
             self.rev = d.uid()
             if a == "save":
                 self.last_op = (b, self.rev)
@@ -419,7 +456,10 @@ def app_for(path, port, source=None, *, hosted=False):
             while True:
                 await asyncio.sleep(2)
                 await run_in_threadpool(store.expire)
+                await run_in_threadpool(store.retry_drive)
 
+        if not hosted and store.file.is_file():
+            await run_in_threadpool(store.mirror)
         task = asyncio.create_task(timer())
         yield
         task.cancel()

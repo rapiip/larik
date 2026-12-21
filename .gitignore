@@ -28,6 +28,10 @@ backups/
 .ssh/
 larik_oci*
 backup-folder.txt
+drive-profile.txt
+Larik-Drive/
+riwayat-lokal/
+versi-aplikasi.sha256
 
 # Private exports, credentials and local tooling
 *.ods

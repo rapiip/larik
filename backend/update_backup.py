@@ -105,5 +105,10 @@ if __name__ == "__main__":
     try:
         if protect(profile):
             print("Cadangan sebelum pembaruan terverifikasi.")
+            from .drive_backup import refresh
+
+            result = refresh(profile)
+            if result and result.get("pending"):
+                print("Salinan Drive tertunda. Cadangan lokal tersedia.")
     except UpdateError as exc:
         sys.exit(f"Pembaruan dihentikan. {exc}")

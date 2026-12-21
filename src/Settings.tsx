@@ -145,6 +145,7 @@ export function Settings({
     try {
       const r = await run(a, b);
       load(undefined);
+      if (a === "drive" && r.drive?.pending) return;
       notify(
         a === "restore"
           ? "Data cadangan berhasil dipulihkan."
@@ -353,6 +354,97 @@ export function Settings({
           </form>
         )}
         <button onClick={() => perform("backup")}>Buat cadangan</button>
+        {!hosted && (
+          <div style={{ overflowWrap: "anywhere" }}>
+            <h3>Salinan untuk Google Drive</h3>
+            {state.drive ? (
+              <>
+                <p role="status">
+                  {state.drive.checked
+                    ? "Salinan di laptop diperiksa " + time(state.drive.checked)
+                    : "Salinan tertunda. Larik mencoba lagi setiap 30 detik saat berjalan."}
+                </p>
+                {state.drive.direct ? (
+                  <p>
+                    Folder Google Drive untuk desktop{" "}
+                    <strong>{state.drive.folder}</strong>. Periksa status
+                    unggahan di aplikasi Google Drive.
+                  </p>
+                ) : (
+                  state.drive.folder && (
+                    <>
+                      <p>
+                        Di Google Drive untuk desktop, tambahkan folder{" "}
+                        <strong>{state.drive.folder}</strong> dan pilih
+                        Sinkronkan dengan Google Drive.
+                      </p>
+                      <p>
+                        Periksa unggahan di Google Drive → Komputer. Larik hanya
+                        memeriksa berkas di laptop.
+                      </p>
+                    </>
+                  )
+                )}
+                {state.drive.profile && (
+                  <small>
+                    Untuk pemulihan, pilih {state.drive.profile} →
+                    terbaru.vault. Riwayat lokal tersimpan di{" "}
+                    {state.drive.local}.
+                  </small>
+                )}
+                <div className="line">
+                  <button onClick={() => perform("drive", { enable: true })}>
+                    Periksa salinan
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Hentikan salinan ganda? Arsip yang sudah dibuat tetap ada. Cadangan bulanan biasa tetap berjalan.",
+                        )
+                      )
+                        void perform("drive", { enable: false });
+                    }}
+                  >
+                    Hentikan salinan ganda
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
+                  Simpan setiap perubahan, termasuk draf, sebagai berkas
+                  terenkripsi di dua folder. Hubungkan folder kedua ke Google
+                  Drive untuk desktop. Jika pindah komputer, pulihkan data
+                  sebelum mengaktifkan salinan ganda.
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void perform("drive", {
+                      enable: true,
+                      parent: new FormData(e.currentTarget).get("parent"),
+                    });
+                  }}
+                >
+                  <label>
+                    Folder Google Drive pribadi
+                    <input
+                      name="parent"
+                      placeholder="Misalnya G:&#92;My Drive"
+                    />
+                  </label>
+                  <small>
+                    Tempel lokasi Drive Saya dari File Explorer. Jika
+                    dikosongkan, tambahkan folder Larik-Drive di profil Windows
+                    ke sinkronisasi Google Drive secara manual.
+                  </small>
+                  <button>Aktifkan salinan ganda</button>
+                </form>
+              </>
+            )}
+          </div>
+        )}
         <details>
           <summary>Pulihkan cadangan</summary>
           <form

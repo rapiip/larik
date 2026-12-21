@@ -8,7 +8,7 @@ Semua proses lokal di VM berada dalam batas kepercayaan karena dapat mengirim he
 
 ## Mode Windows lokal
 
-Gunakan hanya pada komputer dan profil Windows tepercaya. Jangan letakkan Larik di belakang proxy, port forwarding atau layanan sinkronisasi. Folder sumber dan direktori data harus terpisah. Gunakan desktop.ps1 atau start.ps1 agar ACL folder data diterapkan. Hindari menjalankan backend langsung untuk profil pribadi.
+Gunakan hanya pada komputer dan profil Windows tepercaya. Jangan letakkan Larik di belakang proxy atau port forwarding. Jauhkan folder proyek dan profil aktif dari layanan sinkronisasi. Untuk Google Drive, sinkronkan hanya folder cadangan terenkripsi Larik-Drive. Layanan Drive dapat melihat nama, ukuran, dan waktu perubahan berkas. Jangan bagikan folder ini. Folder sumber dan direktori data harus terpisah. Gunakan desktop.ps1 atau start.ps1 agar ACL folder data diterapkan. Hindari menjalankan backend langsung untuk profil pribadi.
 
 - Satu layanan IPv4 loopback melayani build dan API. Middleware memeriksa Host, Origin, konteks situs, jenis konten JSON dan header khusus. Cookie sesi acak bersifat HttpOnly dan SameSite Strict. Gunakan alamat HTTP lokal yang ditentukan. Aplikasi tidak menyediakan TLS atau akses jarak jauh.
 - CSP membatasi koneksi dan skrip ke origin sendiri. Gaya inline diizinkan untuk grafik. Respons aplikasi memakai no-store. React merender teks tanpa HTML mentah, log akses dimatikan dan pesan kegagalan disederhanakan.
