@@ -54,24 +54,24 @@ Judul halaman menyebut periode lengkap. Di bawahnya ada status, waktu penyimpana
 | Bulan lalu | Angka hanya-baca, aksi *Tetap sama* | Tersedia jika pos yang sama mempunyai nilai final bulan lalu. Satu klik mengisi satu baris dan menandainya disalin. |
 | Nilai sekarang | Masukan angka dengan awalan Rp | Tampilkan ribuan setelah input. Terima digit polos atau pengelompokan Indonesia yang benar. Tolak angka ambigu, pecahan rupiah baru, tanda negatif dan notasi ilmiah. |
 | Tidak berlaku | Menu per pos dengan alasan singkat | Mengeluarkan pos dari hitungan bulan ini. Jika sebelumnya ada angka, minta konfirmasi. |
-| Catatan bulan | Teks bebas multiline | Opsional. Simpan mandiri, pertahankan ganti baris dan tampilkan sebagai teks biasa. |
+| Catatan bulan | Teks bebas multiline | Opsional. Simpan bersama saldo, pertahankan ganti baris dan tampilkan sebagai teks biasa. |
 | Hasil | Total aset, kewajiban, kekayaan bersih, perubahan | Angka sementara diberi label ketika belum lengkap. Jangan tampilkan persentase perubahan dari draf yang belum lengkap. |
-| Aksi | *Simpan draf*, *Tinjau bulan*, *Finalkan* | Simpan manual tetap tersedia di samping simpan otomatis. Finalisasi hanya dari pratinjau lengkap. |
+| Aksi | *Edit bulan*, *Simpan perubahan* | Isian valid tersimpan otomatis sebagai draf di Isi bulan. Simpan perubahan mencatat versi final dan memicu cadangan otomatis. |
 
-**Urutan papan ketik.** Fokus pertama pada nilai yang belum terisi. Enter menuju nilai berikutnya. Shift+Enter kembali ke nilai sebelumnya dalam tabel. Tab mengikuti urutan visual. Enter di catatan membuat baris baru. Ctrl+S menyimpan draf. Tidak ada pintasan untuk finalisasi.
+**Urutan papan ketik.** Fokus pertama pada nilai yang belum terisi. Enter menuju nilai berikutnya. Shift+Enter kembali ke nilai sebelumnya dalam tabel. Tab mengikuti urutan visual. Enter di catatan membuat baris baru. Ctrl+S menjalankan Simpan perubahan.
 
 **Simpan otomatis.** Simpan perubahan valid setelah jeda sekitar 600 milidetik atau ketika fokus berpindah. Gunakan satu antrean per draf. Tampilkan *Menyimpan*, *Tersimpan di perangkat ini* atau *Gagal menyimpan · Coba lagi*. Input tidak valid tetap terlihat, ditandai belum tersimpan dan tidak menimpa angka terakhir yang sah secara diam-diam.
 
 ## 4. Tinjau dan koreksi
 
-Tinjauan menampilkan periode, hitungan pos, nilai baru dan lama, nol eksplisit, pengecualian beserta alasan, serta perubahan kekayaan bersih. Tekan nama pos untuk kembali ke kolom terkait. Jika belum lengkap, *Lengkapi isian* memindahkan fokus ke kesalahan pertama.
+Periksa saldo dan ringkasan sebelum memilih **Simpan perubahan**. Isian yang belum lengkap tetap berupa draf.
 
-Koreksi dibuka dari rincian final. Minta alasan, salin versi aktif menjadi draf terpisah, lalu tampilkan selisih setiap baris. Sampai versi baru difinalkan, riwayat memakai versi lama. Jika koreksi dibatalkan, hapus hanya draf koreksi setelah konfirmasi. Mengubah catatan tidak membuka kembali angka yang sudah final.
+**Edit bulan** di Isi bulan membuka draf terpisah. Sampai versi baru disimpan, riwayat memakai saldo, catatan, dan dana masuk dari versi lama. **Batalkan edit** membuang draf setelah konfirmasi.
 
 ## 5. Riwayat dan Pos
 
 - **Riwayat** membuka daftar bulan terbaru dahulu di semua ukuran layar. Draf, catatan tanpa saldo, dan versi final lokal muncul sejak penyimpanan pertama. Pilih tahun, saring bulan dengan catatan atau penurunan, dan buka baris untuk rincian. Matriks per pos tersedia per tahun dengan Desember sebelumnya. Pratinjau Excel terpisah dan hanya baca.
-- **Edit nominal** tersedia pada rincian bulan final tanpa draf koreksi. Angka sebelumnya tetap terlihat. Nilai baru mengubah pratinjau kekayaan bersih. **Simpan perubahan** mencatat satu versi untuk bulan itu dengan alasan otomatis “Edit nominal di Riwayat”. Tombol Batal membuang perubahan sementara. Pengubahan pengecualian tetap melalui koreksi lengkap. Gunakan **Catatan dan versi** untuk melihat versi sebelumnya.
+- **Edit bulan** tersedia pada rincian bulan final tanpa draf koreksi. Saldo, catatan, dan dana masuk dapat diubah sekaligus. Nilai baru mengubah pratinjau kekayaan bersih. **Simpan perubahan** mencatat satu versi untuk bulan itu dengan alasan otomatis “Edit bulan di Riwayat”. Tombol Batal membuang perubahan sementara. Pengubahan pengecualian tetap melalui koreksi lengkap. Gunakan **Catatan dan versi** untuk melihat versi sebelumnya.
 - **Pos** memuat alias, kelompok, bulan mulai dan akhir, urutan dan status. Ganti nama biasa menyimpan riwayat label. Perubahan kelompok memerlukan pos baru. Perubahan masa aktif yang memengaruhi bulan final harus melalui koreksi eksplisit.
 - **Pengaturan** memuat penguncian, mode samar, cadangan, pemulihan, dan riwayat impor. Jangan menaruh nama berkas sumber atau pratinjau catatan di halaman awal.
 

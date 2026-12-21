@@ -112,7 +112,7 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
   await expect(p.getByLabel("Cicilan", { exact: true })).toHaveValue("");
   await p.keyboard.press("Control+z");
   await expect(inputs.nth(1)).toHaveValue("");
-  await click("Tinjau bulan");
+  await click("Simpan perubahan");
   await expect(
     p.getByText("Lengkapi pos dan konfirmasi kewajiban."),
   ).toBeVisible();
@@ -146,9 +146,7 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
   await expect(p.locator(".reportMonth")).toHaveCount(1);
   await p.locator(".reportMonth button").first().click();
   await click("Lanjutkan isian");
-  await click("Tinjau bulan");
-  await shot("review");
-  await click("Selesaikan bulan");
+  await click("Simpan perubahan");
   await expect(inputs).toHaveCount(0);
   for (let j = 1; j <= 5; j++) {
     await click("Bulan berikutnya");
@@ -178,15 +176,12 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
       await p.keyboard.press("Enter");
     }
     await p.keyboard.type("Saldo sintetis bulan ini.");
-    await p.keyboard.press("Control+s");
     await saved();
     if (j === 5) {
       await p.evaluate(() => scrollTo(0, 0));
       await shot("monthly");
-    }
-    await click("Tinjau bulan");
-    if (j === 5) await shot("review");
-    await click("Selesaikan bulan");
+      await p.keyboard.press("Control+s");
+    } else await click("Simpan perubahan");
     await expect(inputs).toHaveCount(0);
     const elapsed = Date.now() - start;
     console.log("Siklus input otomatis (ms)", elapsed);
@@ -247,11 +242,12 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
   await click("Batal");
   await click("Daftar bulan");
   await p.locator(".reportMonth button").first().click();
-  await click("Edit nominal");
+  await click("Edit bulan");
   const newAmount = p.getByLabel("Nilai baru Dompet");
   await newAmount.fill("1.23");
   await expect(p.getByText("Simpan perubahan")).toBeDisabled();
   await newAmount.fill("1750000");
+  await p.getByLabel("Catatan bulan ini").fill("Revisi histori");
   await shot("edit-history");
   await p.setViewportSize({ width: 360, height: 900 });
   await shot("edit-mobile");
@@ -259,6 +255,7 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
   await expect(p.getByText(/Perubahan .* tersimpan/)).toBeVisible();
   await expect(p.locator(".reportDetails")).toContainText("1.750.000");
   await expect(p.locator(".reportDetails")).toContainText("Versi 2");
+  await expect(p.locator(".reportDetails")).toContainText("Revisi histori");
   await p.setViewportSize({ width: 1280, height: 950 });
   await shot("month-detail");
   await p.locator("summary").filter({ hasText: "Versi 1" }).click();
@@ -286,10 +283,19 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
   await p.setViewportSize({ width: 1280, height: 900 });
   await click("Isi bulan");
 
-  await click("Mulai koreksi");
+  await expect(p.locator("#note")).toHaveJSProperty("readOnly", true);
+  await click("Edit bulan");
   await expect(inputs).toHaveCount(10);
+  await p.locator("#note").fill("Batal sintetis");
+  await saved();
   p.once("dialog", (d) => d.accept());
-  await click("Batalkan koreksi");
+  await click("Batalkan edit");
+  await expect(p.locator("#note")).toHaveValue("Saldo sintetis bulan ini.");
+  await click("Edit bulan");
+  await inputs.first().fill("1800000");
+  await p.locator("#note").fill("Revisi gabungan");
+  await click("Simpan perubahan");
+  await expect(p.locator("#note")).toHaveValue("Revisi gabungan");
   await expect(inputs).toHaveCount(0);
   await click("Bulan berikutnya");
   await p.getByText("Tetap sama").first().click();
@@ -361,6 +367,7 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
   await tab.goto("/");
   await tab.getByRole("button", { name: "Isi bulan", exact: true }).click();
   await expect(tab.getByText("Dompet", { exact: true })).toBeVisible();
+  await tab.getByRole("button", { name: "Edit bulan", exact: true }).click();
   await tab.getByLabel("Catatan bulan ini").fill("Catatan dari tab kedua");
   await expect(tab.getByText("Tersimpan di perangkat ini")).toBeVisible();
   await p.locator("#note").fill("Draf berbeda");
@@ -392,9 +399,8 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
   await expect(p.locator(".usdFields")).toContainText("Rp153.750");
   await p.getByLabel("Dana baru dari luar").fill("50.000");
   await saved();
-  await click("Tinjau bulan");
   p.once("dialog", (d) => d.accept());
-  await click("Selesaikan bulan");
+  await click("Simpan perubahan");
   await expect(inputs).toHaveCount(0);
   await click("Ringkasan");
   await expect(p.getByText(/Setelah dikurangi dana baru/)).toContainText(
@@ -403,7 +409,7 @@ test("Siklus lokal Larik", async ({ page: p, context }) => {
   await click("Riwayat");
   await p.locator(".reportMonth button").first().click();
   await expect(p.locator(".detailLedger")).toContainText("US$10,25");
-  await click("Edit nominal");
+  await click("Edit bulan");
   await p.getByLabel("Nilai baru Dolar").fill("11,25");
   await p.keyboard.press("Control+s");
   await expect(p.locator(".detailLedger")).toContainText("168.750");

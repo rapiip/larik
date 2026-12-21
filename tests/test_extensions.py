@@ -18,14 +18,22 @@ def test_usd_history_and_recovery():
     m = "2020-01"
     b = dict(rows={p: dict(value="0", cents="1250", fx="160005000")}, confirmed=True)
     d.snapshot(c, m, b, True)
+    d.save_note(c, m, "=SUM(1,2)")
     old = d.state(c)["months"][m]["final"]
     assert old["net"] == "200006"
     d.change(
         c,
         "revise",
-        dict(m=m, id=old["id"], changes={p: dict(cents="2000", fx="150000000")}),
+        dict(
+            m=m,
+            id=old["id"],
+            changes={p: dict(cents="2000", fx="150000000")},
+            note="kedua",
+            flow="20000",
+        ),
     )
-    d.change(c, "save", dict(m=m, note="=SUM(1,2)", flow="20000"))
+    with pytest.raises(d.Problem):
+        d.change(c, "save", dict(m=m, note="tanpa edit"))
     item = d.state(c)["months"][m]
     assert item["final"]["net"] == "300000" and item["versions"][0] == old
     d.change(c, "recoverVersion", dict(m=m, id=old["id"]))
@@ -90,6 +98,7 @@ def test_local_archives(tmp_path):
         assert name in out["backups"] and len(out["backups"]) == 2
         verified = post("verify", name=name, password=password)
         assert verified["data"]["months"][m]["final"]["net"] == "100"
+        post("correct", m=m, reason="edit")
         post("save", m=m, note="New")
         after = post("restore", name=name, password=password, hash=verified["hash"])
         assert after["data"]["months"][m]["note"] == ""
@@ -222,3 +231,72 @@ def test_empty_draft_excel_and_zero():
         d.snapshot(c, m, dict(rows={p: dict(value=x)}, confirmed=True))
     sheet = load_workbook(BytesIO(extras.workbook(d.state(c)))).worksheets[0]
     assert sheet["E2"].value is None and sheet["E3"].value == 0
+
+
+def test_month_fields_versions_and_archives(tmp_path):
+    from .test_resilience import invoke, open_store
+
+    store, pw = open_store(tmp_path / "combined")
+    m = "2023-02"
+
+    def run(action, **kw):
+        return invoke(store, action, m=m, **kw)["data"]["months"][m]
+
+    pid = invoke(store, "position", start=m, kind="A", alias="Tes", rank=1)["data"][
+        "positions"
+    ][0]["id"]
+    draft = run(
+        "save", rows={pid: dict(value="100")}, confirmed=True, note="awal", flow="50"
+    )["draft"]
+    first = run("final", id=draft["id"])["final"]
+    run("correct", reason="edit")
+    run("save", note="batal", flow="0")
+    assert run("cancel")["note"] == "awal"
+    run("correct", reason="edit")
+    run("save", note="kedua", flow="")
+    item = run("save", rows={pid: dict(value="200")}, confirmed=True)
+    assert item["final"] == first and item["draft"]["note"] == "kedua"
+    store.lock()
+    store.run("unlock", dict(password=pw, setup=False), None)
+    second = run("final", id=item["draft"]["id"])
+    assert second["note"] == "kedua" and second["flow"] is None
+    assert second["final"]["net"] == "200" and second["versions"][0] == first
+    third = run("revise", id=second["final"]["id"], changes={}, note="teks")
+    assert third["note"] == "teks" and len(third["versions"]) == 3
+    for name in ("data.vault", "larik-terbaru.vault", f"larik-{d.current()}.vault"):
+        db, _, _ = vault.unpack((store.path / name).read_bytes(), pw)
+        assert d.state(db)["months"][m] == third
+        db.close()
+    restored = run("recoverVersion", id=first["id"])
+    assert restored["note"] == "awal" and restored["flow"] == "50"
+    assert (
+        restored["final"]["net"] == "100"
+        and restored["versions"][:-1] == third["versions"]
+    )
+    store.lock()
+
+
+def test_legacy_month_without_version_details():
+    db = vault.database()
+    m = "2021-01"
+    p = d.position(db, dict(start=m, kind="A", alias="Tes", rank=1))
+    for value in ("100", "200"):
+        d.snapshot(
+            db,
+            m,
+            dict(rows={p: dict(value=value)}, confirmed=True),
+            True,
+            reason="edit",
+        )
+    d.save_note(db, m, "lama")
+    db.execute("drop table version_details")
+    migrated = vault.database(db.serialize())
+    old = d.state(migrated)["months"][m]
+    assert "note" not in old["versions"][0]
+    d.change(
+        migrated, "revise", dict(m=m, id=old["final"]["id"], changes={}, note="baru")
+    )
+    assert d.state(migrated)["months"][m]["versions"][:-1] == old["versions"]
+    d.change(migrated, "recoverVersion", dict(m=m, id=old["versions"][0]["id"]))
+    result = d.state(migrated)["months"][m]
+    assert result["note"] == "baru" and result["final"]["net"] == "100"

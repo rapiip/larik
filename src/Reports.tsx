@@ -640,6 +640,7 @@ export function History({
       <MonthEdit
         month={editing}
         snap={data.months[editing].final!}
+        showFlow={data.settings.showFlow === "yes"}
         run={run}
         guard={guard}
         matrix={matrix && !detail ? { keys, data } : undefined}
@@ -777,8 +778,8 @@ export function History({
           </h2>
           <p>
             Isi saldo pertama di aplikasi. Isian dan catatan akan muncul di sini
-            setelah tersimpan. Setelah bulan selesai, pilih Edit nominal untuk
-            memperbaiki angka.
+            setelah tersimpan. Setelah bulan selesai, pilih Edit bulan untuk
+            memperbarui saldo dan catatan.
           </p>
           <div className="line">
             <button className="primary" onClick={() => open(m)}>

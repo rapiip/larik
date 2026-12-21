@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from . import domain as d
-from . import extras, imports, vault
+from . import extras, imports, update_backup, vault
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -532,6 +532,7 @@ def serve(path, port, launch=False, source=None, desktop=False, *, hosted=False)
 
     path.mkdir(parents=True, exist_ok=True)
     with portalocker.Lock(str(path / "service.lock"), timeout=0):
+        update_backup.protect(path, ROOT)
         signal.unlink(missing_ok=True)
         LocalServer(
             uvicorn.Config(

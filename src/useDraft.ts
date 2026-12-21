@@ -189,8 +189,7 @@ export function useDraft(
       }
       if (e.ctrlKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        if (!readonly && latest.current.rows.length) dirty.current.rows = true;
-        void flush();
+        if (!readonly) document.getElementById("save-month")?.click();
       }
     }
     window.addEventListener("beforeunload", warn);

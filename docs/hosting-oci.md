@@ -49,7 +49,7 @@ ssh -i "$HOME\.ssh\larik_oci" "ubuntu@$Server" "sudo docker compose -p larik -f 
 ## 4. Cadangan dan pembaruan
 
 - Vault aktif ada di /var/lib/larik/data.vault. Container hanya menggunakan loopback VM. Jangan sambungkan ke proxy lain atau Funnel.
-- Timer systemd menyalin vault terenkripsi pukul 02.15 WIB. Rotasi menyimpan 7 harian, 4 mingguan, 12 bulanan dan 5 pra-deploy di /var/backups/larik. Timer menyalin file, tanpa mendekripsi atau menguji sandi. Arsip internal aplikasi di /var/lib/larik terpisah dari rotasi ini.
+- Timer systemd menyalin vault terenkripsi pukul 02.15 WIB. Rotasi menyimpan 7 harian, 4 mingguan, 12 bulanan dan 10 pra-deploy di /var/backups/larik. Timer menyalin file, tanpa mendekripsi atau menguji sandi. Arsip internal aplikasi di /var/lib/larik terpisah dari rotasi ini.
 - **VM idle bisa ditarik Oracle.** Setelah perubahan penting unduh vault atau jalankan perintah berikut untuk menyalin ke folder Larik-Backup di home Windows. Perintah memerlukan akses SSH dan sudo. Salinan ini tidak dijadwalkan dan tidak terhapus otomatis. Uji baca dengan Periksa cadangan dan simpan juga di media pribadi terpisah.
 
 ```powershell

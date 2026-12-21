@@ -15,6 +15,7 @@ snapshot() {
     local group=$1 stamp=$2 keep=$3
     local file="$dest/$group-$stamp.vault"
     cp data.vault "$file.tmp"
+    cmp -s data.vault "$file.tmp" || { echo "Verifikasi cadangan gagal" >&2; exit 1; }
     mv -f "$file.tmp" "$file"
     local files=("$dest/$group-"*.vault)
     if (( ${#files[@]} > keep )); then
@@ -23,7 +24,7 @@ snapshot() {
 }
 export TZ=Asia/Jakarta
 if [[ ${1:-} == deploy ]]; then
-    snapshot deploy "$(date +%Y%m%d-%H%M%S)" 5
+    snapshot deploy "$(date +%Y%m%d-%H%M%S%N)" 10
 else
     snapshot day "$(date +%F)" 7
     snapshot week "$(date +%G-%V)" 4

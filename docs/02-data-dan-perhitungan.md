@@ -78,10 +78,9 @@ Jika saldo bersih Desember dikoreksi menjadi Rp6.250.000, selisih Januari beruba
 | --- | --- | --- |
 | Buka bulan | Sesi terbuka, periode sah | Versi aktif, draf bila ada, catatan dan pembanding. Membaca tidak membuat saldo. |
 | Simpan draf | Nomor revisi cocok, kolom yang dikirim sah | Revisi baru dan waktu tersimpan. Pengiriman ulang dengan ID operasi sama tidak membuat salinan. |
-| Simpan catatan | Revisi catatan cocok | Hanya catatan berubah. |
-| Finalkan | Semua aturan penutupan lulus | Satu versi final aktif. Klik ganda tidak menambah versi. |
-| Mulai koreksi | Ada versi final, alasan terisi | Draf baru dengan referensi versi dasar. |
-| Batalkan koreksi | Draf koreksi masih aktif | Versi final lama tetap berlaku. |
+| Simpan perubahan | Semua aturan penutupan lulus | Satu versi final untuk saldo, catatan, dan dana masuk. Cadangan otomatis diperbarui. |
+| Edit bulan | Ada versi final | Draf baru dengan referensi versi dasar. |
+| Batalkan edit | Draf koreksi masih aktif | Versi final lama tetap berlaku. |
 | Terapkan impor | Pratinjau disetujui, sumber dan revisi tujuan belum berubah | Semua perubahan yang disetujui diterapkan bersama atau seluruhnya dibatalkan. |
 
 Jika ada konflik revisi, pertahankan masukan lokal di memori dan tawarkan perbandingan. Tampilkan kesalahan yang dapat ditindaklanjuti tanpa mencatat isi data di log.

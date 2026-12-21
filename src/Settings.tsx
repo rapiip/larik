@@ -319,6 +319,12 @@ export function Settings({
           Anda menyelesaikan atau mengoreksi bulan. Arsip bulan berjalan
           diperbarui hingga akhir bulan.
         </p>
+        <p>
+          Sebelum pembaruan, Larik memeriksa salinan terenkripsi di folder
+          profil. Sepuluh cadangan pembaruan terakhir tersedia di Pulihkan
+          cadangan. Salinan yang identik dengan cadangan terakhir digunakan
+          kembali.
+        </p>
         {hosted ? (
           <button onClick={() => excel(true)}>
             Unduh cadangan terenkripsi
@@ -380,7 +386,11 @@ export function Settings({
                 {backups.map((b) => (
                   <option key={b} value={b}>
                     {time(state.stamps[b])} ·{" "}
-                    {b.startsWith("larik-") ? b : "Manual " + b.slice(0, 6)}
+                    {b.startsWith("sebelum-update-")
+                      ? "Sebelum pembaruan"
+                      : b.startsWith("larik-")
+                        ? b
+                        : "Manual " + b.slice(0, 6)}
                   </option>
                 ))}
               </select>

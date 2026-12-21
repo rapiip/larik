@@ -38,6 +38,9 @@ def database(raw=None):
         CREATE TABLE IF NOT EXISTS preferences (k TEXT PRIMARY KEY,v TEXT);
         CREATE TABLE IF NOT EXISTS currencies (pid PRIMARY KEY REFERENCES positions ON DELETE CASCADE);
         CREATE TABLE IF NOT EXISTS fx (vid REFERENCES versions ON DELETE CASCADE,pid TEXT,cents TEXT,rate TEXT,PRIMARY KEY(vid,pid));
+        CREATE TABLE IF NOT EXISTS version_details (
+            vid PRIMARY KEY REFERENCES versions ON DELETE CASCADE, note TEXT NOT NULL, flow TEXT
+        );
         CREATE TABLE IF NOT EXISTS flows (m PRIMARY KEY REFERENCES months ON DELETE CASCADE,amount TEXT);
     """)
     return c

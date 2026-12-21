@@ -151,6 +151,7 @@ def entries(c, vid):
 def state(c):
     ps = positions(c)
     months = {}
+    details = {r["vid"]: r for r in c.execute("select * from version_details")}
     flows = dict(c.execute("select m,amount from flows"))
     for (m,) in c.execute("select m from months order by m"):
         note = c.execute("select body,saved from notes where m=?", (m,)).fetchone()
@@ -177,11 +178,17 @@ def state(c):
             t = totals(data, v["confirmed"], base)
             require(not v["n"] or t["complete"], "Versi tidak konsisten.")
             snap = dict(v, rows=data, **t)
+            if v["id"] in details:
+                info = details[v["id"]]
+                snap.update(note=info["note"], flow=info["flow"])
             if v["n"]:
                 item["versions"].append(snap)
                 item["final"] = snap
             else:
                 item["draft"] = snap
+        # The active version uses the live fields, including pre-upgrade data.
+        if item["final"]:
+            item["final"].update(note=item["note"], flow=item["flow"])
         if m in flows or (note and note[0]) or item["draft"] or item["final"]:
             months[m] = item
     return dict(
@@ -247,6 +254,21 @@ def save_note(c, m, s, batch=None):
     c.execute("insert or replace into notes values(?,?,?,?)", (m, s, stamp(), batch))
 
 
+def fields(b, old):
+    note = b.get("note", old["note"])
+    require(isinstance(note, str) and len(note) <= 12000)
+    flow = amount(b.get("flow", old["flow"]))
+    return dict(note=note, flow=None if flow is None else str(flow))
+
+
+def apply_fields(c, m, info):
+    save_note(c, m, info["note"])
+    if info["flow"] is None:
+        c.execute("delete from flows where m=?", (m,))
+    else:
+        c.execute("insert or replace into flows values(?,?)", (m, info["flow"]))
+
+
 def snapshot(c, m, b, final=False, batch=None, reason="", preserve_labels=False):
     ps = [p for p in positions(c) if active(p, m)]
     if preserve_labels:
@@ -304,6 +326,18 @@ def snapshot(c, m, b, final=False, batch=None, reason="", preserve_labels=False)
             totals(rows, confirmed)["complete"],
             "Lengkapi keputusan untuk semua pos dan minimal satu nilai aset.",
         )
+    # Freeze the previous final before replacing live fields. Older versions
+    # without recorded text remain explicitly unknown.
+    if final and n:
+        c.execute(
+            """
+            insert or replace into version_details
+            select v.id, coalesce(notes.body,''), flows.amount from versions v
+            left join notes on notes.m=v.m left join flows on flows.m=v.m
+            where v.m=? and v.n=?
+        """,
+            (m, n),
+        )
     vid = uid()
     c.execute("insert or ignore into months values(?)", (m,))
     c.execute("delete from versions where m=? and n=0", (m,))
@@ -319,6 +353,7 @@ def snapshot(c, m, b, final=False, batch=None, reason="", preserve_labels=False)
             for r in rows
         ],
     )
+    return vid
 
 
 def change(c, action, b):
@@ -346,17 +381,32 @@ def change(c, action, b):
         return
     m = month(b["m"])
     if action == "save":
-        if "flow" in b:
-            flow = amount(b["flow"])
-            if flow is None:
-                c.execute("delete from flows where m=?", (m,))
-            else:
-                c.execute("insert or ignore into months values(?)", (m,))
-                c.execute("insert or replace into flows values(?,?)", (m, str(flow)))
-        if "note" in b:
-            save_note(c, m, b["note"])
-        if "rows" in b:
-            snapshot(c, m, b)
+        # Draft fields follow the draft when rows are replaced by autosave.
+        draft = c.execute(
+            """
+            select v.id, d.note, d.flow from versions v
+            left join version_details d on d.vid=v.id where v.m=? and v.n=0
+        """,
+            (m,),
+        ).fetchone()
+        editing = c.execute("select 1 from versions where m=? and n>0", (m,)).fetchone()
+        vid = snapshot(c, m, b) if "rows" in b else draft and draft["id"]
+        require(not editing or vid, "Pilih Edit bulan sebelum menyimpan perubahan.")
+        if editing and vid:
+            if "note" in b or "flow" in b or (draft and draft["note"] is not None):
+                old = (
+                    draft
+                    if draft and draft["note"] is not None
+                    else state(c)["months"][m]
+                )
+                info = fields(b, old)
+                c.execute(
+                    "insert or replace into version_details values(?,?,?)",
+                    (vid, info["note"], info["flow"]),
+                )
+        elif "note" in b or "flow" in b:
+            old = state(c)["months"].get(m, dict(note="", flow=None))
+            apply_fields(c, m, fields(b, old))
         return
     item = state(c)["months"][m]
     if action == "deleteMonth":
@@ -379,6 +429,8 @@ def change(c, action, b):
             reason=f"Pulihkan versi {source['n']}",
             preserve_labels=True,
         )
+        if "note" in source:
+            apply_fields(c, m, source)
     elif action == "revise":
         old = item["final"]
         require(
@@ -387,7 +439,9 @@ def change(c, action, b):
         )
         rows = {r["id"]: dict(r) for r in old["rows"]}
         changes = b["changes"]
-        require(isinstance(changes, dict) and changes and changes.keys() <= rows.keys())
+        info = fields(b, item)
+        require(isinstance(changes, dict) and changes.keys() <= rows.keys())
+        require(changes or info != fields({}, item))
         for pid, raw in changes.items():
             row = rows[pid]
             if row["currency"] == "USD":
@@ -409,9 +463,11 @@ def change(c, action, b):
             m,
             dict(rows=rows, confirmed=bool(old["confirmed"]), early=True),
             final=True,
-            reason="Edit nominal di Riwayat",
+            reason="Edit bulan di Riwayat",
             preserve_labels=True,
         )
+        if info != fields({}, item):
+            apply_fields(c, m, info)
     elif action == "correct":
         require(item["final"] and not item["draft"])
         f = item["final"]
@@ -445,5 +501,7 @@ def change(c, action, b):
             ),
             True,
         )
+        if "note" in d:
+            apply_fields(c, m, d)
     else:
         raise Problem("Aksi tidak tersedia.")

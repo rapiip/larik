@@ -2,7 +2,7 @@ import { hosted } from "./model";
 import { useDraft } from "./useDraft";
 import { useEffect, useState, type MutableRefObject } from "react";
 import {
-  ArrowRight,
+  Pencil,
   CheckCheck,
   ChevronLeft,
   ChevronRight,
@@ -52,15 +52,7 @@ const display = (r?: Row) =>
   r?.skip
     ? "Tidak berlaku · " + r.skip
     : rp(r?.value) + (r?.cents ? " · " + dollars(r) : "");
-function Review({
-  snap,
-  base,
-  back,
-}: {
-  snap: Snap;
-  base?: Snap;
-  back?: (id: string) => void;
-}) {
+function Review({ snap, base }: { snap: Snap; base?: Snap }) {
   return (
     <>
       {snap.rows.map((r) => {
@@ -68,13 +60,7 @@ function Review({
         return (
           <div className="between ruled" key={r.id}>
             <div>
-              {back ? (
-                <button className="link" onClick={() => back(r.id)}>
-                  {r.alias}
-                </button>
-              ) : (
-                r.alias
-              )}
+              {r.alias}
               <small>{old ? display(old) : "Pos baru"}</small>
             </div>
             <div className="right">
@@ -128,7 +114,7 @@ export function Monthly({ m, data, go, run, guard }: Props) {
         };
       });
   const copied = !snap && initial.some((r) => r.method === "salin");
-  const [review, show] = useState<Snap>(),
+  const [busy, setBusy] = useState(false),
     [editor, edit] = useState<Editor>();
   const {
     rows,
@@ -157,8 +143,8 @@ export function Monthly({ m, data, go, run, guard }: Props) {
   } = useDraft(
     m,
     initial,
-    item?.note ?? "",
-    item?.flow ?? "",
+    snap?.note ?? item?.note ?? "",
+    (snap?.note !== undefined ? snap.flow : item?.flow) ?? "",
     !!(snap ?? prior)?.confirmed,
     readonly,
     run,
@@ -212,10 +198,6 @@ export function Monthly({ m, data, go, run, guard }: Props) {
       active = false;
     };
   }, [attempt]);
-  async function saveDraft() {
-    if (!snap && rows.length) dirty.current.rows = true;
-    return flush();
-  }
   function paste(e: React.ClipboardEvent<HTMLInputElement>, id: string) {
     const parts = pastedAmounts(e.clipboardData.getData("text"));
     if (parts === null) return;
@@ -242,14 +224,51 @@ export function Monthly({ m, data, go, run, guard }: Props) {
       ),
     });
   }
-  async function act(action: string, b: object = {}) {
-    if (!(await flush())) return;
+  async function act(action: "correct" | "final" | "cancel") {
+    if (busy) return;
+    if (action === "final") {
+      if (msg === "Gagal menyimpan") {
+        await flush();
+        return;
+      }
+      if (!complete || invalid(flow)) {
+        focus((bad ?? missing)?.id);
+        fail(
+          invalid(flow)
+            ? "Periksa nominal dana masuk."
+            : "Lengkapi pos dan konfirmasi kewajiban.",
+        );
+        return;
+      }
+      if (m > data.now) {
+        fail("Bulan mendatang hanya bisa disimpan sebagai draf.");
+        return;
+      }
+      if (
+        !item?.final &&
+        m === data.now &&
+        !confirm("Bulan ini belum berakhir. Tetap simpan sebagai versi final?")
+      )
+        return;
+      if (!snap && rows.length) dirty.current.rows = true;
+    }
+    setBusy(true);
     try {
-      await run(action, { m, ...b });
-      show(undefined);
+      if (action === "cancel") {
+        dirty.current = { rows: false, note: false };
+      }
+      if (!(await flush()) && action !== "cancel") return;
+      const draft = (await run("status")).data.months[m]?.draft;
+      await run(action, {
+        m,
+        id: draft?.id,
+        early: m === data.now,
+        reason: "Edit bulan",
+      });
     } catch (e) {
       fail((e as Error).message);
-      show(undefined);
+    } finally {
+      setBusy(false);
     }
   }
   const other = Object.keys(data.months)
@@ -305,8 +324,8 @@ export function Monthly({ m, data, go, run, guard }: Props) {
       {copied && prior && (
         <p role="status">
           Saldo disalin dari {date(from!)}.{" "}
-          {from !== last ? "Bulan sebelumnya belum tersedia. " : ""}Simpan
-          sementara atau tinjau untuk menyelesaikan bulan.
+          {from !== last ? "Bulan sebelumnya belum tersedia. " : ""}Periksa
+          saldo, lalu pilih Simpan perubahan.
         </p>
       )}
       {quote && (
@@ -323,18 +342,16 @@ export function Monthly({ m, data, go, run, guard }: Props) {
       <button
         className="jump"
         onClick={() =>
-          document
-            .getElementById("summary")
-            ?.scrollIntoView({
-              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-                ? "instant"
-                : "smooth",
-            })
+          document.getElementById("summary")?.scrollIntoView({
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+          })
         }
       >
         Ringkasan · {done} dari {rows.length} pos ↓
       </button>
-      <div className="layout">
+      <div className="layout" inert={busy}>
         <div>
           <section className="sheet">
             {(["A", "K"] as const).map((kind) => {
@@ -601,6 +618,7 @@ export function Monthly({ m, data, go, run, guard }: Props) {
                 Dana baru dari luar (Rp, opsional)
                 <input
                   inputMode="numeric"
+                  readOnly={readonly}
                   value={flow}
                   onChange={(e) => change({ flow: e.target.value })}
                   aria-invalid={invalid(flow)}
@@ -615,6 +633,7 @@ export function Monthly({ m, data, go, run, guard }: Props) {
               aria-label="Catatan bulan ini"
               placeholder="Apa yang berubah bulan ini?"
               rows={3}
+              readOnly={readonly}
               value={note}
               onChange={(e) => change({ note: e.target.value })}
             />
@@ -627,6 +646,14 @@ export function Monthly({ m, data, go, run, guard }: Props) {
               <summary>
                 Versi {v.n} · {time(v.saved)} · {v.reason || "Pencatatan awal"}
               </summary>
+              {v.note === undefined ? (
+                <small>Versi lama tanpa riwayat catatan dan dana masuk.</small>
+              ) : (
+                <>
+                  <p className="note">{v.note || "Tanpa catatan"}</p>
+                  {v.flow != null && <p>Dana masuk {rp(v.flow)}</p>}
+                </>
+              )}
               <Review snap={v} base={item.versions[i - 1] ?? base} />
             </details>
           ))}
@@ -726,56 +753,47 @@ export function Monthly({ m, data, go, run, guard }: Props) {
                   Urungkan perubahan
                 </button>
               )}
-              <button className="full" onClick={() => saveDraft()}>
-                <Save />
-                {error
-                  ? "Coba lagi"
-                  : readonly
-                    ? "Simpan catatan"
-                    : "Simpan sementara"}
-              </button>
               {readonly ? (
                 <button
                   className="primary full"
-                  onClick={() => {
-                    void act("correct", {
-                      reason: "Perubahan melalui Isi bulan",
-                    });
-                  }}
+                  disabled={busy}
+                  onClick={() => void act("correct")}
                 >
-                  Mulai koreksi
+                  <Pencil /> Edit bulan
                 </button>
               ) : (
-                <button
-                  className="primary full"
-                  onClick={async () => {
-                    if (!complete) {
-                      focus((bad ?? missing)?.id);
-                      fail("Lengkapi pos dan konfirmasi kewajiban.");
-                      return;
-                    }
-                    if (await saveDraft()) {
-                      try {
-                        const result = await run("status");
-                        show(result.data.months[m].draft);
-                      } catch (e) {
-                        fail((e as Error).message);
+                <>
+                  <small>
+                    Draf disimpan otomatis. Simpan perubahan untuk mencatat
+                    saldo, dana masuk, dan catatan sebagai satu versi.
+                  </small>
+                  <button
+                    id="save-month"
+                    className="primary full"
+                    disabled={busy}
+                    onClick={() => void act("final")}
+                  >
+                    <Save />{" "}
+                    {busy
+                      ? "Memproses…"
+                      : msg === "Gagal menyimpan"
+                        ? "Coba lagi"
+                        : "Simpan perubahan"}
+                  </button>
+                  {item?.final && (
+                    <button
+                      className="full"
+                      disabled={busy}
+                      onClick={() =>
+                        confirm(
+                          "Buang semua perubahan draf bulan ini, termasuk catatan?",
+                        ) && void act("cancel")
                       }
-                    }
-                  }}
-                >
-                  Tinjau bulan <ArrowRight />
-                </button>
-              )}
-              {item?.final && !readonly && (
-                <button
-                  className="full"
-                  onClick={() =>
-                    confirm("Buang draf koreksi?") && act("cancel")
-                  }
-                >
-                  Batalkan koreksi
-                </button>
+                    >
+                      Batalkan edit
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </section>
@@ -786,36 +804,6 @@ export function Monthly({ m, data, go, run, guard }: Props) {
           {...{ editor, m, run, count: data.positions.length }}
           close={() => edit(undefined)}
         />
-      )}
-      {review && (
-        <Modal title={"Tinjau " + date(m)} close={() => show(undefined)}>
-          <Review
-            snap={review}
-            base={item.final ?? base}
-            back={(id) => {
-              show(undefined);
-              setTimeout(() => focus(id), 50);
-            }}
-          />
-          <p className="note">{note}</p>
-          {review.confirmed === 1 && <p>Tidak ada kewajiban</p>}
-          {m > data.now ? (
-            <p>Bulan belum berakhir.</p>
-          ) : (
-            <button
-              className="primary full"
-              onClick={() => {
-                if (
-                  m !== data.now ||
-                  confirm("Bulan ini belum berakhir. Tetap selesaikan?")
-                )
-                  void act("final", { id: review.id, early: m === data.now });
-              }}
-            >
-              Selesaikan bulan
-            </button>
-          )}
-        </Modal>
       )}
       {conflict && (
         <Modal title="Versi lebih baru" close={() => compare(undefined)}>
@@ -829,7 +817,7 @@ export function Monthly({ m, data, go, run, guard }: Props) {
             </p>
           ))}
           <p>
-            {note} / {local?.note}
+            {note} / {local?.draft?.note ?? local?.note}
           </p>
           <button
             onClick={() => {

@@ -32,6 +32,8 @@ export type Totals = {
   complete: boolean;
 };
 export type Snap = Totals & {
+  note?: string;
+  flow?: string | null;
   id: string;
   rows: Row[];
   saved: string;

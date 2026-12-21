@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from .server import serve
+from .update_backup import UpdateError
 
 
 def launch(port, profile):
@@ -35,6 +36,13 @@ if __name__ == "__main__":
     directory = Path(os.environ["LOCALAPPDATA"]) / "Larik"
     try:
         serve(directory, 18763, desktop=True)
+    except UpdateError as exc:
+        ctypes.windll.user32.MessageBoxW(
+            None,
+            f"Larik berhenti karena cadangan sebelum pembaruan gagal. {exc}",
+            "Larik",
+            48,
+        )
     except (SystemExit, Exception):
         ctypes.windll.user32.MessageBoxW(
             None,

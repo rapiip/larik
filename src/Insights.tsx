@@ -389,12 +389,12 @@ export function Detail({
                 ? "Lanjutkan koreksi"
                 : "Lanjutkan isian"
               : item.final
-                ? "Ubah catatan"
+                ? "Buka bulan"
                 : "Isi bulan"}
           </button>
           {item.final && !item.draft && (
             <button className="primary" onClick={edit}>
-              Edit nominal
+              Edit bulan
             </button>
           )}
         </div>
@@ -509,11 +509,23 @@ export function Detail({
                     </b>
                   </div>
                 ))}
+                {v.note === undefined ? (
+                  <small>
+                    Versi lama tanpa riwayat catatan dan dana masuk.
+                  </small>
+                ) : (
+                  <>
+                    <p className="note">{v.note || "Tanpa catatan"}</p>
+                    {v.flow != null && <p>Dana masuk {rp(v.flow)}</p>}
+                  </>
+                )}
                 {v.id !== item.final?.id && !item.draft && (
                   <button
                     onClick={() =>
                       confirm(
-                        "Pulihkan nominal ini sebagai versi baru? Catatan tetap sama.",
+                        v.note === undefined
+                          ? "Pulihkan saldo saja? Versi lama ini tidak menyimpan catatan atau dana masuk."
+                          : "Pulihkan saldo, dana masuk, dan catatan sebagai versi baru?",
                       ) && action("recoverVersion", { id: v.id })
                     }
                   >

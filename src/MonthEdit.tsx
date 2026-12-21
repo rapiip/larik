@@ -24,15 +24,19 @@ export function MonthEdit({
   guard,
   close,
   matrix,
+  showFlow,
 }: {
   month: string;
   snap: Snap;
   run: Run;
   guard: MutableRefObject<() => Promise<boolean>>;
+  showFlow: boolean;
   matrix?: { keys: string[]; data: Data };
   close: (saved: boolean) => void;
 }) {
   const [values, set] = useState<Record<string, string>>({}),
+    [note, setNote] = useState(snap.note ?? ""),
+    [flow, setFlow] = useState(snap.flow == null ? "" : num(snap.flow)),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
   const history = useRef<Record<string, string>[]>([]);
@@ -77,11 +81,15 @@ export function MonthEdit({
     }
   }
   const count = Object.keys(changes).length,
-    dirty = bad || count > 0;
+    dirty =
+      bad ||
+      count > 0 ||
+      note !== (snap.note ?? "") ||
+      digits(flow) !== (snap.flow ?? "");
+  bad ||= invalid(flow);
   useEffect(() => {
     guard.current = async () =>
-      !busy &&
-      (!dirty || confirm("Buang perubahan nominal yang belum disimpan?"));
+      !busy && (!dirty || confirm("Buang perubahan yang belum disimpan?"));
     const leave = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = true;
@@ -93,10 +101,16 @@ export function MonthEdit({
     };
   }, [dirty, busy, guard]);
   async function save() {
-    if (bad || !count || busy) return;
+    if (bad || !dirty || busy) return;
     wait(true);
     try {
-      await run("revise", { m: month, id: snap.id, changes });
+      await run("revise", {
+        m: month,
+        id: snap.id,
+        changes,
+        note,
+        flow: digits(flow),
+      });
       close(true);
     } catch (e) {
       fail((e as Error).message);
@@ -106,7 +120,10 @@ export function MonthEdit({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (!e.ctrlKey || busy) return;
-      if (e.key.toLowerCase() === "z") {
+      if (
+        e.key.toLowerCase() === "z" &&
+        (e.target as Element)?.closest("table")
+      ) {
         e.preventDefault();
         undo();
       }
@@ -201,7 +218,7 @@ export function MonthEdit({
   const columns = matrix?.keys ?? [];
   return (
     <section className="monthEdit">
-      <h2>Edit nominal · {date(month)}</h2>
+      <h2>Edit bulan · {date(month)}</h2>
       <p>
         Versi {snap.n} tetap tersedia. Simpan semua perubahan bulan ini
         sekaligus.
@@ -268,6 +285,29 @@ export function MonthEdit({
           </tbody>
         </table>
       </div>
+      {showFlow && (
+        <label>
+          Dana baru dari luar (Rp, opsional)
+          <input
+            disabled={busy}
+            inputMode="numeric"
+            value={flow}
+            aria-invalid={invalid(flow)}
+            onChange={(e) => setFlow(e.target.value)}
+          />
+          {invalid(flow) && <small>Periksa nominal dana masuk.</small>}
+        </label>
+      )}
+      <label>
+        Catatan bulan ini
+        <textarea
+          disabled={busy}
+          maxLength={12000}
+          rows={3}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </label>
       <div className="between">
         <div aria-live="polite">
           <small>Kekayaan bersih · {count} pos berubah</small>
@@ -290,7 +330,7 @@ export function MonthEdit({
           </button>
           <button
             className="primary"
-            disabled={busy || bad || !count}
+            disabled={busy || bad || !dirty}
             onClick={save}
           >
             {busy ? "Menyimpan…" : "Simpan perubahan"}

@@ -26,18 +26,35 @@ Untuk membuat pintasan desktop, jalankan **.\desktop.ps1** setelah pemasangan. G
 ## Catatan bulan pertama
 
 1. Buka **Isi bulan** dan pilih periode. Tambahkan pos seperti tabungan, uang tunai, atau cicilan.
-2. Isi saldo akhir bulan. Angka nol menandakan saldo kosong. Biarkan kolom belum terisi jika nilainya masih perlu diperiksa.
-3. Pilih **Tinjau bulan**, lalu **Selesaikan bulan**. Bulan berikutnya dapat memakai saldo sebelumnya sebagai titik awal.
-4. Buka **Ringkasan** untuk membandingkan aset dan kewajiban. Di **Riwayat**, pilih bulan untuk melihat rincian, mengoreksi nominal, atau memulihkan versi sebelumnya.
+2. Isi saldo akhir bulan. Ketik `0` jika saldonya nol. Biarkan kolom kosong jika nilainya masih perlu diperiksa. **Isi bulan** menyimpan draf secara otomatis.
+3. Lengkapi semua pos, lalu pilih **Simpan perubahan** atau tekan **Ctrl+S**. Saldo, dana masuk, dan catatan tersimpan dalam satu versi. Untuk bulan berjalan, Larik meminta konfirmasi.
+4. Buka **Ringkasan** untuk membandingkan aset dan kewajiban. Untuk merevisi bulan yang sudah selesai, pilih **Edit bulan** di **Isi bulan** atau **Riwayat**, lalu **Simpan perubahan**.
+
+Di **Riwayat**, **Pulihkan versi** membuat versi baru dan tetap menyimpan versi sebelumnya. Jika versi lama belum merekam catatan dan dana masuk, Larik mempertahankan catatan dan dana masuk yang aktif.
 
 Punya catatan Excel? Pilih **Ringkasan → Pilih Excel** untuk membaca pratinjau. Periksa [format yang didukung](docs/03-impor-excel.md) dan pemetaan pos sebelum menyimpan hasil impor. Perubahan kekayaan bersih dapat mencakup setoran, penarikan, dan kurs sehingga berbeda dari imbal hasil investasi.
 
 ## Data dan cadangan
 
 - Profil Windows menyimpan data terenkripsi di **%LOCALAPPDATA%\Larik\data.vault**. Simpan frasa sandi di tempat terpisah.
+- Setiap kali Anda menyelesaikan atau merevisi bulan, Larik memperbarui cadangan terbaru dan arsip untuk bulan kalender saat penyimpanan. Jika muncul peringatan cadangan gagal, periksa lokasi cadangan di **Pengaturan**.
 - Pilih **Pengaturan → Buat cadangan** dan salin berkas vault ke media pribadi terpisah. Uji baca melalui **Periksa cadangan** sebelum memulihkan.
 - **Ekspor Excel dan CSV tidak dienkripsi.** Jauhkan data asli, kunci, cadangan, dan tangkapan layar pribadi dari direktori proyek.
 - Untuk pos USD, layanan kurs menerima tanggal dan pasangan mata uang. Kurs juga dapat diisi manual. Baca [batas perlindungan](SECURITY.md) sebelum memakai data pribadi.
+
+## Memperbarui Larik di Windows
+
+Tunggu hingga isian tersimpan, lalu tutup Larik dan hentikan layanannya. Jika Anda memasang Larik melalui Git, jalankan perintah berikut dari folder proyek.
+
+~~~powershell
+git pull --ff-only
+.\setup.ps1
+.\start.ps1
+~~~
+
+Git hanya memperbarui kode. Setup dan build Windows memeriksa cadangan sebelum memasang dependensi dan mengganti hasil build. Saat layanan mulai, Larik juga memeriksa perubahan backend dan hasil build sebelum membuka database. Jika penyalinan atau verifikasi gagal, proses berhenti.
+
+Larik menyimpan **10 cadangan pembaruan terakhir** di folder profil, termasuk draf dan riwayat yang sudah tertulis di `data.vault`. Jika salinan terakhir identik, Larik menggunakannya kembali. Untuk menguji sandi dan membaca salinan, buka **Pengaturan → Pulihkan cadangan**, pilih **Sebelum pembaruan** berdasarkan waktu, lalu tekan **Periksa cadangan**. Tidak perlu mengimpor ulang Excel setelah pembaruan.
 
 ## Pengembangan
 
