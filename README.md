@@ -4,6 +4,8 @@
 
 Larik membantu satu pemilik mencatat aset dan kewajiban setiap akhir bulan. Simpan saldo dalam rupiah atau dolar AS, lihat perubahan kekayaan bersih, lalu telusuri pos yang paling memengaruhi perubahan itu.
 
+**Laptop rusak atau baru instal ulang Windows?** [Ikuti panduan pemulihan dari Google Drive](#pemulihan-data-dari-google-drive) sebelum mengisi bulan atau mengaktifkan cadangan baru.
+
 ![Ringkasan Larik dengan grafik bulanan dan komposisi aset dari data simulasi](docs/images/ringkasan.png)
 
 [Versi ponsel](docs/images/ponsel.png) · [Tema gelap](docs/images/gelap.png) · [Panduan lengkap](docs/panduan.md) · [Keamanan](SECURITY.md)
@@ -52,7 +54,55 @@ Fitur ini tersedia di mode Windows lokal. Larik tetap menyimpan database utama d
 
 Setiap perubahan yang tersimpan, termasuk draf, disalin ke `%LOCALAPPDATA%\Larik\riwayat-lokal` dan folder tujuan. Larik menyimpan 10 versi terbaru, arsip bulanan, serta hingga 10 cadangan sebelum pembaruan. Jika folder tujuan tidak tersedia, Larik mencoba lagi setiap 30 detik selama layanan berjalan dan saat dibuka kembali.
 
-**Simpan frasa sandi secara terpisah dari laptop.** Untuk pindah komputer atau setelah instal ulang Windows, [pulihkan `terbaru.vault` dari profil lama](docs/panduan.md#pemulihan-dari-google-drive) sebelum mengaktifkan kembali salinan ganda. Gunakan frasa sandi yang berlaku saat cadangan dibuat.
+**Simpan frasa sandi secara terpisah dari laptop.** Jika Anda mengganti sandi, arsip yang dibuat sebelumnya tetap memerlukan sandi lama.
+
+## Pemulihan data dari Google Drive
+
+Panduan ini untuk Larik mode Windows lokal di komputer baru atau setelah instal ulang. GitHub menyediakan aplikasi. Data pribadi Anda dipulihkan dari **satu berkas `.vault`** yang sudah selesai diunggah ke Google Drive. Anda tidak perlu folder proyek lama atau Excel awal.
+
+### 1. Unduh cadangan lama
+
+1. Masuk ke [Google Drive](https://drive.google.com/) dengan akun yang dipakai di laptop lama. Untuk mengunduh cadangan, Anda cukup menggunakan browser.
+2. Buka **Drive Saya → Larik-Drive → Profil-…**. Jika dahulu Anda menyinkronkan folder lokal secara manual, cari **Komputer → nama komputer lama → Larik-Drive → Profil-…**.
+3. Unduh **`terbaru.vault`** ke folder pribadi di luar folder proyek. Jika ada beberapa profil, periksa waktu perubahan berkas dan pastikan isinya lewat pratinjau pada langkah 3. Pertahankan salinan asli di Drive.
+
+Siapkan **frasa sandi Larik yang berlaku saat cadangan dibuat**. Sandi akun Google hanya digunakan untuk masuk ke Drive. Fitur pemulihan lewat akun Windows lama tidak ikut pindah ke komputer baru.
+
+### 2. Pasang Larik dan buat profil kosong
+
+1. Siapkan Python 3.12, Node.js 24 beserta npm, Microsoft Edge, dan koneksi internet. Pastikan perintah `python` tersedia di PowerShell.
+2. Di [repositori Larik](https://github.com/rapiip/larik), pilih **Code → Download ZIP**, lalu ekstrak arsip. Jika sudah mengunduh Larik, langsung buka folder hasil ekstraksi yang berisi `setup.ps1` dan `start.ps1`.
+3. Buka PowerShell di folder tersebut. Jalankan perintah pertama, tunggu hingga berhasil, lalu jalankan perintah kedua.
+
+~~~powershell
+.\setup.ps1
+.\start.ps1
+~~~
+
+Biarkan terminal terbuka. Jika browser tidak terbuka otomatis, buka [Larik di komputer ini](http://127.0.0.1:18763/). Pada layar **Buat kunci lokal**, masukkan dan ulangi **frasa sandi baru**, lalu pilih **Buat dan mulai**. Simpan sandi baru di tempat aman. Biarkan profil kosong dan tunggu hingga pemulihan selesai sebelum mengaktifkan salinan ganda.
+
+### 3. Periksa dan pulihkan cadangan
+
+1. Buka **Pengaturan → Cadangan terenkripsi → Pulihkan cadangan**.
+2. Di **Arsip di perangkat**, pilih **Buka berkas lain**. Klik **Pilih cadangan** dan buka `terbaru.vault` yang sudah diunduh.
+3. Pada **Frasa sandi cadangan**, masukkan **sandi lama**, lalu klik **Periksa cadangan**. Langkah ini hanya menampilkan pratinjau.
+4. Periksa jumlah periode, bulan terakhir, serta saldo di kolom **Sesudah dipulihkan**. Jika ada yang tidak sesuai, hentikan di sini dan periksa berkas lain.
+5. Jika pratinjau sesuai, pilih **Pulihkan sekarang** dan konfirmasi. Larik mencadangkan kondisi saat ini lalu **mengganti seluruh data profil aktif**. Jika profil sudah berisi data yang ingin dipertahankan, simpan salinannya secara terpisah sebelum melanjutkan.
+
+### 4. Pastikan data kembali dan aktifkan cadangan berikutnya
+
+1. Pilih **Kunci**, lalu **Buka kunci** dengan **sandi baru** dari langkah 2. Sandi profil baru tetap berlaku setelah pemulihan.
+2. Di **Ringkasan** dan **Riwayat**, cocokkan saldo, aset, kewajiban, catatan, dana masuk, draf, dan versi koreksi. Periksa juga riwayat impor serta preferensi di **Pengaturan**. Data yang bisa kembali terbatas pada isi cadangan yang berhasil diunggah.
+3. Ikuti [langkah mengaktifkan cadangan ganda](#cadangan-ganda-dengan-google-drive) di komputer baru. Larik membuat folder profil baru. Pastikan Google Drive melaporkan unggahan `terbaru.vault` selesai. Pertahankan cadangan lama sampai salinan baru berhasil diperiksa.
+
+### Jika pemulihan terkendala
+
+| Kendala | Yang perlu dilakukan |
+| --- | --- |
+| Folder tidak ditemukan | Periksa akun Google, **Drive Saya**, dan **Komputer**. Cari `terbaru.vault` atau `Larik-Drive`. |
+| Berkas terbaru rusak atau datanya tidak lengkap | Unduh versi lain dari profil lama, misalnya `versi-….vault`, `bulan-YYYY-MM.vault`, atau `sebelum-update-….vault`. Ulangi **Periksa cadangan** dan pilih salinan paling baru yang isinya sesuai. |
+| Frasa sandi ditolak | Gunakan sandi saat berkas itu dibuat. Jika sandinya hilang, coba cadangan lain yang sandinya masih Anda ketahui. Tanpa sandi yang sesuai, berkas terenkripsi tidak dapat dibuka di komputer baru. |
+| Tidak ada cadangan yang dapat dibuka | Cari salinan `.vault` di media penyimpanan lain. Mengunduh ulang aplikasi dari GitHub saja tidak dapat mengembalikan data pribadi. |
 
 ## Memperbarui Larik di Windows
 
